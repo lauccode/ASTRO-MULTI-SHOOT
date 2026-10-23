@@ -295,3 +295,41 @@ function missilesUpdate(dt, vaisseaux, missiles)
         end
     end
 end
+
+function updateGameEntities(dt, asteroids, missiles, vaisseaux)
+    asteroidsUpdate(dt, asteroids)
+    missilesUpdate(dt, vaisseaux, missiles)
+    if vaisseaux[1].update then
+        vaisseaux[1].update(dt)
+    end
+end
+
+function updateMegaBombEffects(dt, megaBombEffects)
+    for megaBombEffect_it = #megaBombEffects, 1, -1 do
+        local effect = megaBombEffects[megaBombEffect_it]
+        if effect then
+            local result = effect:update(dt)
+            if result == "kill" then
+                table.remove(megaBombEffects, megaBombEffect_it)
+            end
+        end
+    end
+end
+
+function updateAsteroidExplosions(dt, asteroidExplosions)
+    local removeAsteroidExplosionNumber = nil
+    for asteroDivExplosion_it = 1, #asteroidExplosions do
+        local explosion = asteroidExplosions[asteroDivExplosion_it]
+        if explosion.asteroDivisionExplosion == false then
+            removeAsteroidExplosionNumber = asteroDivExplosion_it
+        end
+        explosion.particlesExplosionLifeDurationUpdate(dt)
+        explosion.particlesAsteroDivExplosionUpdate(dt)
+        if explosion.update then
+            explosion.update(dt)
+        end
+    end
+    if removeAsteroidExplosionNumber ~= nil then
+        table.remove(asteroidExplosions, removeAsteroidExplosionNumber)
+    end
+end

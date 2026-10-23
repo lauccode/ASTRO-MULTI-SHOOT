@@ -244,7 +244,7 @@ local function resetVaisseau()
 	vaisseaux = {}
 	table.insert(vaisseaux, Vaisseau.new(level))
 	vaisseaux[1].timeShieldStart = 0 --seconds
-
+	return vaisseaux
 end
 
 local function resetGame()
@@ -255,6 +255,25 @@ local function resetGame()
 	megaBombEffects = {}
 	-- img = love.graphics.newImage("sprites/star.png")
 	particlesTransitionStage = love.graphics.newParticleSystem(Assets.images.star, 450)
+	return asteroids, particlesTransitionStage
+end
+
+local function initializeLevel()
+	if level.levelNumber > 1 then
+		asteroids = resetGame()
+		if toggleDebug then
+			vaisseaux[1].timeShieldStart = 0
+			if vaisseaux[1].resetMegaBomb then
+				vaisseaux[1].resetMegaBomb()
+			else
+				vaisseaux[1].megaBombUsed = false
+			end
+		else
+			vaisseaux = resetVaisseau()
+		end
+	end
+	asteroids, gameSound = level.levelManager(vaisseaux, asteroids, gameSound)
+	level.levelDone = true
 end
 
 function love.load()
@@ -309,147 +328,30 @@ end
 -- ██    ██ ██      ██   ██ ██   ██    ██    ██
 --  ██████  ██      ██████  ██   ██    ██    ███████
 
-local function updateMainMenu(selection, dt)
-	if selection == menu.MENU then
-		menu.updateTitleRebound(dt)
-		DEBUG_MODE, toggleDebug, creditsSound = keyboardMenuUpdate(DEBUG_MODE, menu, toggleDebug, creditsSound)
-	end
-end
-
-local function updatePresentStageMenu(selection, dt)
-	if selection == menu.PRESENT_STAGE then
-		menu.updatePresentStage(dt)
-		particlesTransitionStage:update(dt)
-		if keyboardWasPressed("space") or gamepadWasPressed('a') then
-			particlesTransitionStage = nil
-			menu.isPresentStageDone = true
-			menu.selectionMenu = menu.values.START.label
-		end
-	end
-end
-
-local function updateEndScreenMenu(selection)
-	if selection == menu.GAMEOVER or selection == menu.CONGRATULATION then
-		if keyboardWasPressed("space") or gamepadWasPressed('a') then
-			menu.selectionMenu = menu.MENU
-			love.audio.stop(gameSound)
-			level.levelNumber = 1
-			level.levelDone = false
-			resetGame()
-			resetVaisseau()
-		end
-	end
-end
-
-local function updateTutorialMenu(selection)
-	if selection == menu.values.TUTO_PAD.label or selection == menu.values.TUTO.label then
-		if keyboardWasPressed("space") or gamepadWasPressed('a') then
-			menu.selectionMenu = menu.MENU
-		end
-	end
-end
-
-local function updateCreditsMenu(selection, dt)
-	if selection == menu.values.CREDITS.label then
-		menu.updateResetOffsetPrintCreditsStart(dt)
-		if keyboardWasPressed("space") or gamepadWasPressed('a') then
-			menu.selectionMenu = menu.MENU
-			love.audio.stop(creditsSound)
-		end
-	end
-end
-
-local function updateMenuScreens(dt)
-	local selection = menu.selectionMenu
-	updateMainMenu(selection, dt)
-	updatePresentStageMenu(selection, dt)
-	updateEndScreenMenu(selection)
-	updateTutorialMenu(selection)
-	updateCreditsMenu(selection, dt)
-end
-
-local function startPresentStage()
-	if gameSound ~= nil then
-		love.audio.stop(gameSound)
-	end
-	if particlesTransitionStage == nil then
-		particlesTransitionStage = love.graphics.newParticleSystem(Assets.images.star, 450)
-	end
-	menu.selectionMenu = menu.PRESENT_STAGE
-	menu.timerPresentStage = 1
-end
-
-local function initializeLevel()
-	if level.levelNumber > 1 then
-		resetGame()
-		if toggleDebug then
-			vaisseaux[1].timeShieldStart = 0
-			if vaisseaux[1].resetMegaBomb then
-				vaisseaux[1].resetMegaBomb()
-			else
-				vaisseaux[1].megaBombUsed = false
-			end
-		else
-			resetVaisseau()
-		end
-	end
-	asteroids, gameSound = level.levelManager(vaisseaux, asteroids, gameSound)
-	level.levelDone = true
-end
-
-local function updateGameEntities(dt)
-	asteroidsUpdate(dt, asteroids)
-	missilesUpdate(dt, vaisseaux, missiles)
-	if vaisseaux[1].update then
-		vaisseaux[1].update(dt)
-	end
-end
-
-local function updateMegaBombEffects(dt)
-	for megaBombEffect_it = #megaBombEffects, 1, -1 do
-		local effect = megaBombEffects[megaBombEffect_it]
-		if effect then
-			local result = effect:update(dt)
-			if result == "kill" then
-				table.remove(megaBombEffects, megaBombEffect_it)
-			end
-		end
-	end
-end
-
-local function updateAsteroidExplosions(dt)
-	local removeAsteroidExplosionNumber = nil
-	for asteroDivExplosion_it = 1, #asteroidExplosions do
-		local explosion = asteroidExplosions[asteroDivExplosion_it]
-		if explosion.asteroDivisionExplosion == false then
-			removeAsteroidExplosionNumber = asteroDivExplosion_it
-		end
-		explosion.particlesExplosionLifeDurationUpdate(dt)
-		explosion.particlesAsteroDivExplosionUpdate(dt)
-		if explosion.update then
-			explosion.update(dt)
-		end
-	end
-	if removeAsteroidExplosionNumber ~= nil then
-		table.remove(asteroidExplosions, removeAsteroidExplosionNumber)
-	end
-end
-
 function love.update(dt) -- 60 fps by defaut
 	timerUpdate(dt, vaisseaux)
-	updateMenuScreens(dt)
+	local restartRequested
+	DEBUG_MODE, toggleDebug, creditsSound, particlesTransitionStage, restartRequested = menu.updateMenuScreens(
+		dt, DEBUG_MODE, toggleDebug, creditsSound, particlesTransitionStage)
+	if restartRequested then
+		love.audio.stop(gameSound)
+		level.levelNumber = 1
+		level.levelDone = false
+		asteroids, particlesTransitionStage = resetGame()
+		vaisseaux = resetVaisseau()
+	end
 
 	if menu.selectionMenu == menu.values.START.label then
 		if menu.isPresentStageDone == false then
-			startPresentStage()
+			particlesTransitionStage = menu.startPresentStage(gameSound, particlesTransitionStage)
 		else
 			if not level.levelDone then
 				initializeLevel()
 			end
 			DEBUG_MODE, gameSound = keyboardUpdate(vaisseaux, missiles, DEBUG_MODE, menu, level, toggleDebug, gameSound, shootSound, dt)
-			updateGameEntities(dt)
-			updateMegaBombEffects(dt)
-			updateAsteroidExplosions(dt)
+			updateGameEntities(dt, asteroids, missiles, vaisseaux)
+			updateMegaBombEffects(dt, megaBombEffects)
+			updateAsteroidExplosions(dt, asteroidExplosions)
 
 			CollisionManagerAsteroids(dt, asteroids, asteroids)
 			CollisionManagerAsteroidsAndMissiles(missiles, asteroids, asteroidExplosions, bonuss, asteroidExplosionSound, vaisseaux)

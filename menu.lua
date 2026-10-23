@@ -74,6 +74,77 @@ Menu.new = function()
         self.timerPresentStage   = self.timerPresentStage + (dt*60)
 	end
 
+    function self.startPresentStage(gameSound, particlesTransitionStage)
+        if gameSound ~= nil then
+            love.audio.stop(gameSound)
+        end
+        if particlesTransitionStage == nil then
+            particlesTransitionStage = love.graphics.newParticleSystem(Assets.images.star, 450)
+        end
+        self.selectionMenu = self.PRESENT_STAGE
+        self.timerPresentStage = 1
+        return particlesTransitionStage
+    end
+
+    function self.updateMainMenu(selection, dt, debugMode, toggleDebug, creditsSound)
+        if selection == self.MENU then
+            self.updateTitleRebound(dt)
+            return keyboardMenuUpdate(debugMode, self, toggleDebug, creditsSound)
+        end
+        return debugMode, toggleDebug, creditsSound
+    end
+
+    function self.updatePresentStageScreen(selection, dt, particlesTransitionStage)
+        if selection == self.PRESENT_STAGE then
+            self.updatePresentStage(dt)
+            particlesTransitionStage:update(dt)
+            if keyboardWasPressed("space") or gamepadWasPressed('a') then
+                particlesTransitionStage = nil
+                self.isPresentStageDone = true
+                self.selectionMenu = self.values.START.label
+            end
+        end
+        return particlesTransitionStage
+    end
+
+    function self.updateTutorialScreen(selection)
+        if selection == self.values.TUTO_PAD.label or selection == self.values.TUTO.label then
+            if keyboardWasPressed("space") or gamepadWasPressed('a') then
+                self.selectionMenu = self.MENU
+            end
+        end
+    end
+
+    function self.updateCreditsScreen(selection, dt, creditsSound)
+        if selection == self.values.CREDITS.label then
+            self.updateResetOffsetPrintCreditsStart(dt)
+            if keyboardWasPressed("space") or gamepadWasPressed('a') then
+                self.selectionMenu = self.MENU
+                love.audio.stop(creditsSound)
+            end
+        end
+    end
+
+    function self.updateEndScreenMenu(selection)
+        if selection == self.GAMEOVER or selection == self.CONGRATULATION then
+            if keyboardWasPressed("space") or gamepadWasPressed('a') then
+                self.selectionMenu = self.MENU
+                return true
+            end
+        end
+        return false
+    end
+
+    function self.updateMenuScreens(dt, debugMode, toggleDebug, creditsSound, particlesTransitionStage)
+        local selection = self.selectionMenu
+        debugMode, toggleDebug, creditsSound = self.updateMainMenu(selection, dt, debugMode, toggleDebug, creditsSound)
+        particlesTransitionStage = self.updatePresentStageScreen(selection, dt, particlesTransitionStage)
+        local restartRequested = self.updateEndScreenMenu(selection)
+        self.updateTutorialScreen(selection)
+        self.updateCreditsScreen(selection, dt, creditsSound)
+        return debugMode, toggleDebug, creditsSound, particlesTransitionStage, restartRequested
+    end
+
     function self.presentStage(levelNumberForMenu, particlesTransitionStage, fontNerd10)
         local X_text_position    = 1
         local timeMove           = 120 -- 2 sec
