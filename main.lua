@@ -416,7 +416,7 @@ function love.draw()
 
 		-- VAISSEAU DRAW
 		if vaisseaux[1] ~= nil then
-			vaisseaux[1].draw()
+			vaisseaux[1].draw(toggleDebug)
 			if DEBUG_MODE then
 				debugMode(vaisseaux, Assets.fonts.nerd11)
 			end

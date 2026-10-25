@@ -154,6 +154,14 @@ Vaisseau.new = function(level)
     local barRed = Assets.images.barRed
     local barOrange = Assets.images.barOrange
     local barGreen = Assets.images.barGreen
+    local weaponBonusIcons = {
+        Assets.images.bonusTripleShoot,
+        Assets.images.bonusIncreaseShoot,
+        Assets.images.bonusMachineGunShoot,
+        Assets.images.bonusVise,
+        Assets.images.bonusSinusShoot,
+        Assets.images.bonusBouclier
+    }
 
     local VaisseauPngMuzzleFlash = Assets.images.muzzleFlash
     local shipAnimationSheet = Assets.images.animation12
@@ -385,31 +393,77 @@ Vaisseau.new = function(level)
         end
     end
 
-    local function selectBar(OFF_SET_PRINT_CREDITS_ADDED, valueOffset)
-        local width = 10
-        local high = SCREEN_HIGH - 20
+    local function drawWeaponSelection(centerX)
+        love.graphics.setColor(1, 1, 1, 1)
+        local previousLineWidth = love.graphics.getLineWidth()
+        love.graphics.setLineWidth(2)
+        love.graphics.rectangle("line", centerX - 12, SCREEN_HIGH - 78, 24, 76)
+        love.graphics.setLineWidth(previousLineWidth)
+    end
 
-        if (self.selectWeaponBar == 1) then
-            love.graphics.print("Lateral Weapon", width, high)
-            drawBar(self.lookupWeaponsLevel[self.missilePackLateral], width + valueOffset, high,
-                MAX_WEAPON);
-        elseif (self.selectWeaponBar == 2) then
-            love.graphics.print("Bigger Weapon", width, high)
-            drawBar(self.lookupWeaponsLevel[self.missilePackBigger], width + valueOffset, high, MAX_WEAPON);
-        elseif (self.selectWeaponBar == 3) then
-            love.graphics.print("Quick Weapon", width, high)
-            drawBar(self.lookupWeaponsLevel[self.missilePackQuicker], width + valueOffset, high,
-                MAX_WEAPON);
-        elseif (self.selectWeaponBar == 4) then
-            love.graphics.print("Laser Sight", width, high)
-            drawBar(self.lookupWeaponsLevel[self.missileLaserSight], width + valueOffset, high,
-                MAX_WEAPON - 1);
-        elseif (self.selectWeaponBar == 5) then
-            love.graphics.print("Sinus", width, high)
-            drawBar(self.lookupWeaponsLevel[self.missileSinus], width + valueOffset, high, MAX_WEAPON - 1);
-        elseif (self.selectWeaponBar == 6) then
-            love.graphics.print("Shield Protection", width, high)
-            drawBar(self.lookupWeaponsLevel[self.shield], width + valueOffset, high, MAX_WEAPON - 1);
+    local function drawWeaponBars(toggleDebug)
+        local weapons = {
+            { level = self.lookupWeaponsLevel[self.missilePackLateral], max = MAX_WEAPON },
+            { level = self.lookupWeaponsLevel[self.missilePackBigger], max = MAX_WEAPON },
+            { level = self.lookupWeaponsLevel[self.missilePackQuicker], max = MAX_WEAPON },
+            { level = self.lookupWeaponsLevel[self.missileLaserSight], max = MAX_WEAPON - 1 },
+            { level = self.lookupWeaponsLevel[self.missileSinus], max = MAX_WEAPON - 1 },
+            { level = self.lookupWeaponsLevel[self.shield], max = MAX_WEAPON - 1 }
+        }
+        local firstX = 18
+        local columnOffset = 28
+        local barBottom = SCREEN_HIGH - 37
+        local barOffset = 21 * self.imageRatio
+        local iconY = SCREEN_HIGH - 13
+        local iconRatio = self.imageRatio * 0.55
+
+        for i, weapon in ipairs(weapons) do
+            local centerX = firstX + (i - 1) * columnOffset
+
+            if (self.selectWeaponBar == i and toggleDebug) then
+                drawWeaponSelection(centerX)
+            end
+
+            -- Determine the color of the weapon bar segments based on the weapon levelNumber
+            local lowLimit = (weapon.max < 3) and weapon.max / 2 or weapon.max / 3
+            -- Draw the segments of the weapon bartbes
+            for segment = 1, weapon.max do
+                local segmentImage = barGrey
+                if (segment <= weapon.level) then
+                    if (weapon.level <= lowLimit) then
+                        segmentImage = barRed
+                    elseif (weapon.level <= (weapon.max / 3) * 2) then
+                        segmentImage = barOrange
+                    else
+                        segmentImage = barGreen
+                    end
+                end
+
+                love.graphics.draw(
+                    segmentImage,
+                    centerX,
+                    barBottom - ((segment - 1) * barOffset),
+                    0,
+                    self.imageRatio,
+                    self.imageRatio,
+                    segmentImage:getWidth() / 2,
+                    segmentImage:getHeight() / 2
+                )
+            end
+
+            local icon = weaponBonusIcons[i]
+            -- Draw the weapon icon above the bar
+            love.graphics.draw(
+                icon,
+                centerX,
+                iconY,
+                0,
+                iconRatio,
+                iconRatio,
+                icon:getWidth() / 2,
+                icon:getHeight() / 2
+            )
+
         end
     end
 
@@ -562,7 +616,7 @@ Vaisseau.new = function(level)
         end
     end
 
-    function self.draw()
+    function self.draw(toggleDebug)
         -- select main and impact images via table lookups (faster & clearer)
         local row = pngByQuicker[self.missilePackQuicker] or pngByQuicker.default
         VaisseauPng = row[self.missilePackLateral] or row[self.MSL_PKG_STD]
@@ -582,7 +636,7 @@ Vaisseau.new = function(level)
         love.graphics.setColor(255, 255, 255, 255)
         drawBar(self.protection, (SCREEN_WIDTH / 5) + valueOffset, offsetPrintV, MAX_PROTECTION);
 
-        selectBar(OFF_SET_PRINT_CREDITS_ADDED, valueOffset)
+        drawWeaponBars(toggleDebug)
 
         offsetPrintV = offsetPrintV + OFF_SET_PRINT_CREDITS_ADDED
         love.graphics.print("Stage", (SCREEN_WIDTH - 60), SCREEN_HIGH - 20)
