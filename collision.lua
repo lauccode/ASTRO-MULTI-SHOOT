@@ -2,6 +2,7 @@
 local Vector2 = require("Vector2")
 -- Explicit module imports (avoid globals)
 local Asteroid = require("Asteroid")
+local SpaceMedusa = require("SpaceMedusa")
 local AsteroidExplosions = require("AsteroidExplosions")
 local Bonus = require("Bonus")
 local Missile = require("Missile")
@@ -128,6 +129,13 @@ function CreateAsteroidsFarAwayFromVaisseau(vaisseaux, asteroids, MAX_ASTEROIDS)
         end
     end
     return asteroids
+end
+
+function CreateSpaceMedusas(spaceMedusas, MAX_SPACE_MEDUSAS)
+    for _ = 1, MAX_SPACE_MEDUSAS do
+        table.insert(spaceMedusas, SpaceMedusa.new())
+    end
+    return spaceMedusas
 end
 
 -- Asteroids <-> Asteroids

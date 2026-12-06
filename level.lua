@@ -6,7 +6,7 @@ Level.new = function()
     self.MAX_LEVEL_NUMBER = 7
     self.levelDone = false
 
-    function self.levelManager(vaisseaux, asteroids, gameSound)
+    function self.levelManager(vaisseaux, asteroids, spaceMedusas, gameSound)
 
         if gameSound ~= nil then
             love.audio.stop(gameSound)
@@ -45,7 +45,10 @@ Level.new = function()
         -- gameSound:setVolume(0.4)
         love.audio.play(gameSound)
         CreateAsteroidsFarAwayFromVaisseau(vaisseaux, asteroids, MAX_ASTEROIDS)
-        return asteroids, gameSound
+        if self.levelNumber == 1 then
+            CreateSpaceMedusas(spaceMedusas, 1)
+        end
+        return asteroids, spaceMedusas, gameSound
     end
 
     return self

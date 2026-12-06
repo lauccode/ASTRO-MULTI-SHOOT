@@ -285,6 +285,16 @@ function asteroidsUpdate(dt, asteroids)
     end
 end
 
+function spaceMedusasUpdate(dt, spaceMedusas)
+    for spaceMedusas_it = 1, #spaceMedusas do
+        if spaceMedusas[spaceMedusas_it].update then
+            spaceMedusas[spaceMedusas_it].update(dt)
+        else
+            spaceMedusas[spaceMedusas_it].move(dt)
+        end
+    end
+end
+
 function missilesUpdate(dt, vaisseaux, missiles)
     for missiles_it = 1, #missiles do
         if missiles[missiles_it].update then
@@ -296,8 +306,9 @@ function missilesUpdate(dt, vaisseaux, missiles)
     end
 end
 
-function updateGameEntities(dt, asteroids, missiles, vaisseaux)
+function updateGameEntities(dt, asteroids, spaceMedusas, missiles, vaisseaux)
     asteroidsUpdate(dt, asteroids)
+    spaceMedusasUpdate(dt, spaceMedusas)
     missilesUpdate(dt, vaisseaux, missiles)
     if vaisseaux[1].update then
         vaisseaux[1].update(dt)

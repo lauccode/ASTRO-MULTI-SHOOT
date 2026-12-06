@@ -44,6 +44,7 @@ local DEBUG_MODE = false
 local vaisseaux = nil
 local missiles = nil
 local asteroids = nil -- also to manage bonus
+local spaceMedusas = nil
 local bonus = nil
 local particlesTransitionStage = nil
 
@@ -168,6 +169,7 @@ Assets = {
         missileRed = love.graphics.newImage("sprites/missile_violet.png"),
         asteroid = love.graphics.newImage("sprites/asteroid_retro.png"),
         asteroidImpact = love.graphics.newImage("sprites/asteroid_retro_impact.png"),
+        spaceMedusa = love.graphics.newImage("sprites/space_medusa.png"),
                                           asteroDust1 = love.graphics.newImage("sprites/astero_dust1.png"),
         asteroDust2 = love.graphics.newImage("sprites/astero_dust2.png"),
         asteroDust3 = love.graphics.newImage("sprites/astero_dust3.png"),
@@ -249,6 +251,7 @@ end
 
 local function resetGame()
 	asteroids = {}
+	spaceMedusas = {}
 	missiles = {}
 	bonuss = {}
 	asteroidExplosions = {}
@@ -272,7 +275,7 @@ local function initializeLevel()
 			vaisseaux = resetVaisseau()
 		end
 	end
-	asteroids, gameSound = level.levelManager(vaisseaux, asteroids, gameSound)
+	asteroids, spaceMedusas, gameSound = level.levelManager(vaisseaux, asteroids, spaceMedusas, gameSound)
 	level.levelDone = true
 end
 
@@ -349,7 +352,7 @@ function love.update(dt) -- 60 fps by defaut
 				initializeLevel()
 			end
 			DEBUG_MODE, gameSound = keyboardUpdate(vaisseaux, missiles, DEBUG_MODE, menu, level, toggleDebug, gameSound, shootSound, dt)
-			updateGameEntities(dt, asteroids, missiles, vaisseaux)
+			updateGameEntities(dt, asteroids, spaceMedusas, missiles, vaisseaux)
 			updateMegaBombEffects(dt, megaBombEffects)
 			updateAsteroidExplosions(dt, asteroidExplosions)
 
@@ -435,6 +438,10 @@ function love.draw()
 			if DEBUG_MODE then
 				debugMode(asteroids, Assets.fonts.nerd11)
 			end
+		end
+
+		for spaceMedusas_it = 1, #spaceMedusas do
+			spaceMedusas[spaceMedusas_it].draw()
 		end
 
 		-- BONUSS DRAW
